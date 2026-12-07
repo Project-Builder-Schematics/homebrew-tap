@@ -1,19 +1,19 @@
 {
-    "version": "0.37.3",
+    "version": "0.37.4",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/Project-Builder-Schematics/homebrew-tap/releases/download/v0.37.3/pbuilder_0.37.3_windows_amd64.zip",
+            "url": "https://github.com/Project-Builder-Schematics/homebrew-tap/releases/download/v0.37.4/pbuilder_0.37.4_windows_amd64.zip",
             "bin": [
                 "builder.exe"
             ],
-            "hash": "7155116075962c73b4a62eb81692d9921e9c55ec1301753c1a15e966b3449bed"
+            "hash": "e79793514e413768dbf0067644d5040488c2658dc40147c575d2d352151c9ee4"
         },
         "arm64": {
-            "url": "https://github.com/Project-Builder-Schematics/homebrew-tap/releases/download/v0.37.3/pbuilder_0.37.3_windows_arm64.zip",
+            "url": "https://github.com/Project-Builder-Schematics/homebrew-tap/releases/download/v0.37.4/pbuilder_0.37.4_windows_arm64.zip",
             "bin": [
                 "builder.exe"
             ],
-            "hash": "e7e5ef4c278b39297264201357dd5d38c0fb96e9753d2dd4165293a6efb11c14"
+            "hash": "f266b2eab09c94abaac77ca0af0e769e42913391bbc724bea4d36e290772577a"
         }
     },
     "homepage": "https://github.com/Project-Builder-Schematics/homebrew-tap",
