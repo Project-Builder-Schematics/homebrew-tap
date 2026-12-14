@@ -1,0 +1,123 @@
+name: npm-publish
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Release version to publish to npm (x.y.z, without the v)
+        required: true
+        type: string
+
+concurrency:
+  group: npm-publish-${{ github.event.release.tag_name || format('v{0}', inputs.version) }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    # A prerelease only publishes when dispatched by hand.
+    if: github.event_name == 'workflow_dispatch' || !github.event.release.prerelease
+    runs-on: ubuntu-latest
+    environment: npm
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      SCOPE: "@pbuilder"
+      PLATFORMS: darwin-arm64 darwin-x64 linux-arm64 linux-x64 win32-arm64 win32-x64
+    steps:
+      - name: Resolve version
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          TAG_NAME: ${{ github.event.release.tag_name }}
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          if [ "$EVENT_NAME" = "release" ]; then
+            VERSION="${TAG_NAME#v}"
+          else
+            VERSION="${INPUT_VERSION#v}"
+          fi
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::'$VERSION' is not an x.y.z version"
+            exit 1
+          fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+
+      - name: Upgrade npm
+        run: |
+          npm i -g npm@latest
+          NPM_VERSION="$(npm --version)"
+          echo "npm $NPM_VERSION"
+          if [ "$(printf '%s\n%s\n' 11.21.0 "$NPM_VERSION" | sort -V | head -n1)" != "11.21.0" ]; then
+            echo "::error::npm $NPM_VERSION is older than 11.21.0 (needed for dist-tag over OIDC)"
+            exit 1
+          fi
+
+      - name: Build packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node npm/build-packages.mjs --version "$VERSION" --out "$RUNNER_TEMP/npm-build"
+
+      - name: Publish packages
+        run: |
+          publish() {
+            local name="$1" dir="$2"
+            if [ -n "$(npm view "$name@$VERSION" version 2>/dev/null)" ]; then
+              echo "$name@$VERSION already exists, skipping"
+              return
+            fi
+            npm publish "$dir" --tag next --access public
+          }
+          for p in $PLATFORMS; do
+            publish "$SCOPE/cli-$p" "$RUNNER_TEMP/npm-build/packages/cli-$p"
+          done
+          publish "$SCOPE/cli" "$RUNNER_TEMP/npm-build/packages/cli"
+
+      - name: Wait for the registry
+        run: |
+          names=("$SCOPE/cli")
+          for p in $PLATFORMS; do names+=("$SCOPE/cli-$p"); done
+          deadline=$((SECONDS + 1200))
+          while true; do
+            missing=()
+            for n in "${names[@]}"; do
+              [ -n "$(npm view "$n@$VERSION" version 2>/dev/null)" ] || missing+=("$n")
+            done
+            if [ ${#missing[@]} -eq 0 ]; then
+              echo "All ${#names[@]} packages show $VERSION"
+              break
+            fi
+            if [ "$SECONDS" -ge "$deadline" ]; then
+              echo "::error::After 20 minutes the registry still does not show $VERSION for: ${missing[*]}"
+              exit 1
+            fi
+            echo "Waiting for: ${missing[*]}"
+            sleep 30
+          done
+
+      - name: Move latest
+        run: |
+          npm dist-tag add "$SCOPE/cli@$VERSION" latest
+          npm dist-tag ls "$SCOPE/cli"
+
+      - name: Smoke test the published package
+        run: |
+          npm i -g --prefix "$RUNNER_TEMP/p" "$SCOPE/cli@$VERSION"
+          OUT="$("$RUNNER_TEMP/p/bin/builder" --version)"
+          echo "$OUT"
+          case "$OUT" in
+            *"v$VERSION"*) ;;
+            *) echo "::error::builder --version does not contain v$VERSION"; exit 1 ;;
+          esac

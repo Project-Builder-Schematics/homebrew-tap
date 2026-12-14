@@ -1,0 +1,21 @@
+{
+  "name": "@pbuilder/cli-PLATFORM",
+  "version": "0.0.0",
+  "description": "The builder binary for PLATFORM. Install @pbuilder/cli instead.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Project-Builder-Schematics/homebrew-tap.git"
+  },
+  "homepage": "https://github.com/Project-Builder-Schematics/homebrew-tap",
+  "os": [
+    "OS"
+  ],
+  "cpu": [
+    "CPU"
+  ],
+  "files": [
+    "bin/",
+    "README.md"
+  ]
+}
