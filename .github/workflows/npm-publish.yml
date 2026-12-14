@@ -83,7 +83,7 @@ jobs:
             local out
             if out="$(npm publish "$dir" --tag next --access public 2>&1)"; then
               echo "$out"
-            elif echo "$out" | grep -q "previously staged"; then
+            elif grep -q "previously staged" <<<"$out"; then
               echo "$name@$VERSION is already published and under npm's review, skipping"
             else
               echo "$out"
