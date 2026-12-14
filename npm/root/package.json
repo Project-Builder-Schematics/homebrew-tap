@@ -1,0 +1,22 @@
+{
+  "name": "@pbuilder/cli",
+  "version": "0.0.0",
+  "description": "Schematic-driven CLI for initialising, scaffolding, and maintaining software projects",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Project-Builder-Schematics/homebrew-tap.git"
+  },
+  "homepage": "https://github.com/Project-Builder-Schematics/homebrew-tap",
+  "bin": {
+    "builder": "bin/builder.js"
+  },
+  "files": [
+    "bin/",
+    "README.md"
+  ],
+  "optionalDependencies": {},
+  "engines": {
+    "node": ">=18"
+  }
+}
