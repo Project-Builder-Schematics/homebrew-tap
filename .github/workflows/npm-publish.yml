@@ -78,7 +78,17 @@ jobs:
               echo "$name@$VERSION already exists, skipping"
               return
             fi
-            npm publish "$dir" --tag next --access public
+            # A version still under npm's automated review is invisible to
+            # npm view, and publishing it again fails with E409.
+            local out
+            if out="$(npm publish "$dir" --tag next --access public 2>&1)"; then
+              echo "$out"
+            elif echo "$out" | grep -q "previously staged"; then
+              echo "$name@$VERSION is already published and under npm's review, skipping"
+            else
+              echo "$out"
+              return 1
+            fi
           }
           for p in $PLATFORMS; do
             publish "$SCOPE/cli-$p" "$RUNNER_TEMP/npm-build/packages/cli-$p"
