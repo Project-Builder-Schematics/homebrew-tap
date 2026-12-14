@@ -23,7 +23,7 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || !github.event.release.prerelease
     runs-on: ubuntu-latest
     environment: npm
-    timeout-minutes: 60
+    timeout-minutes: 120
     permissions:
       contents: read
       id-token: write
@@ -89,7 +89,7 @@ jobs:
         run: |
           names=("$SCOPE/cli")
           for p in $PLATFORMS; do names+=("$SCOPE/cli-$p"); done
-          deadline=$((SECONDS + 1200))
+          deadline=$((SECONDS + 5400))
           while true; do
             missing=()
             for n in "${names[@]}"; do
@@ -100,7 +100,7 @@ jobs:
               break
             fi
             if [ "$SECONDS" -ge "$deadline" ]; then
-              echo "::error::After 20 minutes the registry still does not show $VERSION for: ${missing[*]}"
+              echo "::error::After 90 minutes the registry still does not show  for: . npm may still be running its automated review on them; re-run this workflow once they show as published."
               exit 1
             fi
             echo "Waiting for: ${missing[*]}"
